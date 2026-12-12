@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="AirAware — Real-time local air quality, safe outdoor hours, breath routes, and community smoke alerts for Varale, Talegaon Dabhade, Chakan, and Pune." />
+  <title>AirAware — Local Air Quality &amp; Health Action</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 1. Top Navigation & Local Context Bar -->
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-row">
+        <div class="brand-lockup">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+              <rect width="32" height="32" rx="9" fill="#0f766e"/>
+              <path d="M8.5 19.5c2.2-5.4 7.2-9.2 14.5-8.8-.6 7.2-4.4 12.1-11.6 12.1-1.4 0-2.4-1.1-2.9-3.3z" fill="#ecfdf5"/>
+              <path d="M9.8 21.5c3.2-2.7 6.5-4.9 10.4-6.6" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <div class="brand-title-line">
+              <span class="brand-name">AirAware</span>
+              <span id="telemetry-badge" class="status-pill status-live">
+                <span class="pulse-dot"></span>
+                <span id="telemetry-badge-text">LIVE TELEMETRY</span>
+              </span>
+            </div>
+            <p id="brand-subtitle" class="brand-sub">Local Air &amp; Health Action</p>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="install-pwa-btn" class="btn-ghost-sm hidden" type="button">Install App</button>
+          <div class="lang-toggle" role="group" aria-label="Language toggle">
+            <button type="button" class="lang-btn active" data-lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="mr">मराठी</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location Switcher -->
+      <div class="location-bar" role="region" aria-label="Local corridor selector">
+        <button id="gps-btn" class="loc-pill loc-gps" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8" stroke-opacity="0.35"/>
+          </svg>
+          <span id="gps-btn-text">Use My GPS</span>
+        </button>
+        <div id="preset-pills" class="preset-pills"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Toast / GPS status message -->
+    <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- 2. Hero "Action-First" Air Quality Card -->
+    <section class="card hero-card" id="hero-section" aria-labelledby="hero-location-name">
+      <div class="hero-top">
+        <div>
+          <span id="hero-aqi-label" class="eyebrow">Local Air Index</span>
+          <h1 id="hero-location-name" class="hero-title">Varale (Talegaon-Chakan Rd)</h1>
+          <p id="hero-updated-text" class="meta-text">Updated just now</p>
+        </div>
+        <div id="hero-band-pill" class="band-badge">Moderate</div>
+      </div>
+
+      <div class="hero-body">
+        <!-- SVG Semi-Circular AQI Gauge -->
+        <div class="gauge-wrap">
+          <svg id="aqi-gauge-svg" viewBox="0 0 220 132" class="aqi-gauge" role="img" aria-label="AQI Gauge">
+            <path d="M 24 114 A 86 86 0 0 1 196 114" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+            <path id="gauge-arc-fill" d="M 24 114 A 86 86 0 0 1 196 114" fill="none" stroke="#d97706" stroke-width="16" stroke-linecap="round" stroke-dasharray="270.2" stroke-dashoffset="135"/>
+            <circle id="gauge-dot" cx="110" cy="28" r="7" fill="#ffffff" stroke="#d97706" stroke-width="4"/>
+            <text id="gauge-aqi-num" x="110" y="92" text-anchor="middle" class="gauge-num">--</text>
+            <text id="gauge-aqi-sub" x="110" y="114" text-anchor="middle" class="gauge-sub">NAQI (CPCB)</text>
+          </svg>
+        </div>
+
+        <!-- Primary Culprit + Weather Telemetry + Action Advice -->
+        <div class="hero-metrics">
+          <p id="hero-advice-text" class="hero-advice"></p>
+
+          <div class="telemetry-chips">
+            <div class="t-chip t-chip-wide">
+              <span id="culprit-title" class="t-chip-lbl">Main Culprit</span>
+              <strong id="culprit-value" class="t-chip-val">--</strong>
+            </div>
+            <div class="t-chip">
+              <span id="wind-title" class="t-chip-lbl">Wind</span>
+              <strong id="wind-value" class="t-chip-val">--</strong>
+            </div>
+            <div class="t-chip">
+              <span id="humidity-title" class="t-chip-lbl">Humidity</span>
+              <strong id="humidity-value" class="t-chip-val">--</strong>
+            </div>
+            <div class="t-chip">
+              <span id="temp-title" class="t-chip-lbl">Temp</span>
+              <strong id="temp-value" class="t-chip-val">--</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cigarette Equivalence & Lung-Load Meter -->
+      <div class="lung-meter-box">
+        <div class="lung-meter-head">
+          <div class="lung-icon-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 4v9m0 0c-1.5 2-4.5 2.5-6.5 1.5C3.5 13.5 3 10.5 4.5 8c1-1.7 3-2 4.5-1m3 6c1.5 2 4.5 2.5 6.5 1.5 2-1 2.5-4 1-6.5-1-1.7-3-2-4.5-1"/>
+            </svg>
+            <span id="lung-meter-title">Daily Lung-Load Meter</span>
+          </div>
+          <strong id="lung-meter-text" class="lung-meter-stat">--</strong>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div id="lung-meter-fill" class="meter-fill" style="width: 35%"></div>
+        </div>
+        <p id="lung-meter-sub" class="meta-text"></p>
+      </div>
+
+      <!-- Share Actions -->
+      <div class="hero-actions">
+        <a id="whatsapp-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.38-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.2-.15.31-.3.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.66.78 1.95.92.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
+          </svg>
+          <span id="whatsapp-btn-text">Share Alert on WhatsApp</span>
+        </a>
+        <button id="copy-alert-btn" type="button" class="btn-secondary">
+          <span id="copy-btn-text">Copy Text</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. "Best Time to Step Out Today" Safe-Hours Timeline -->
+    <section class="card" id="safe-hours-section" aria-labelledby="safe-hours-title">
+      <div class="section-head">
+        <div>
+          <h2 id="safe-hours-title" class="card-title">Best Time to Step Out Today</h2>
+          <p id="safe-hours-sub" class="card-sub"></p>
+        </div>
+        <div class="legend-inline">
+          <span class="leg-item"><i class="dot dot-clean"></i><span id="leg-clean">Cleaner Window</span></span>
+          <span class="leg-item"><i class="dot dot-trap"></i><span id="leg-trap">6–9 AM Winter Smog Trap</span></span>
+        </div>
+      </div>
+
+      <!-- Persona Filter Tabs -->
+      <div id="persona-tabs" class="segmented-tabs" role="tablist" aria-label="Resident profile filter"></div>
+
+      <!-- Safe vs Avoid Summary Cards -->
+      <div class="window-summary-grid">
+        <div class="win-box win-safe">
+          <span id="rec-win-label" class="win-box-lbl">Best Window for You</span>
+          <strong id="rec-win-val" class="win-box-val">--</strong>
+        </div>
+        <div class="win-box win-avoid">
+          <span id="avoid-win-label" class="win-box-lbl">Avoid / Wear Mask</span>
+          <strong id="avoid-win-val" class="win-box-val">--</strong>
+        </div>
+      </div>
+
+      <!-- Interactive 24-Hour Bar Strip -->
+      <div id="hourly-bars" class="hourly-bars" role="listbox" aria-label="24 hour air quality timeline"></div>
+
+      <!-- Selected Hour Detail + Persona Action Tip -->
+      <div class="selected-hour-panel">
+        <div class="sel-hour-meta">
+          <span id="sel-hour-badge" class="sel-hour-pill">--</span>
+          <span id="sel-hour-detail" class="sel-hour-text">--</span>
+        </div>
+        <p id="persona-tip-text" class="persona-tip"></p>
+      </div>
+    </section>
+
+    <!-- 4. Hyper-Local "Breath Route" & Commute Advisor -->
+    <section class="card" id="route-section" aria-labelledby="route-title">
+      <div class="section-head">
+        <div>
+          <h2 id="route-title" class="card-title">Hyper-Local "Breath Route" Advisor</h2>
+          <p id="route-sub" class="card-sub"></p>
+        </div>
+      </div>
+
+      <div class="route-controls">
+        <div class="route-pickers">
+          <label class="field">
+            <span id="lbl-start" class="field-lbl">Start Point</span>
+            <select id="route-start" class="select-input"></select>
+          </label>
+          <button id="swap-route-btn" type="button" class="swap-btn" title="Swap start and destination" aria-label="Swap start and destination">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+            </svg>
+          </button>
+          <label class="field">
+            <span id="lbl-dest" class="field-lbl">Destination</span>
+            <select id="route-end" class="select-input"></select>
+          </label>
+        </div>
+
+        <div class="route-options-row">
+          <div>
+            <span id="lbl-mode" class="field-lbl">Travel Mode</span>
+            <div id="mode-pills" class="pill-group"></div>
+          </div>
+          <div>
+            <span id="lbl-dep" class="field-lbl">Departure Time</span>
+            <div id="dep-pills" class="pill-group"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="route-same-note" class="inline-note hidden"></div>
+
+      <!-- Route A vs Route B Comparison Cards -->
+      <div class="route-compare-grid">
+        <div class="route-box route-a">
+          <div class="route-box-head">
+            <span id="route-a-label" class="route-tag tag-warn">Route A: Highway / MIDC Main</span>
+            <span id="route-a-meta" class="meta-text">--</span>
+          </div>
+          <p id="route-a-street" class="route-street">--</p>
+          <div class="exp-bar-wrap">
+            <div id="route-a-bar" class="exp-bar exp-bar-high" style="width: 100%"></div>
+          </div>
+          <div class="route-dose-row">
+            <strong id="route-a-dose">-- µg PM2.5</strong>
+          </div>
+        </div>
+
+        <div class="route-box route-b">
+          <div class="route-box-head">
+            <span id="route-b-label" class="route-tag tag-good">Route B: Green / Bypass Road</span>
+            <span id="route-b-meta" class="meta-text">--</span>
+          </div>
+          <p id="route-b-street" class="route-street">--</p>
+          <div class="exp-bar-wrap">
+            <div id="route-b-bar" class="exp-bar exp-bar-low" style="width: 55%"></div>
+          </div>
+          <div class="route-dose-row">
+            <strong id="route-b-dose">-- µg PM2.5</strong>
+            <span id="route-saved-badge" class="saved-badge">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="route-footer-bar">
+        <div class="mask-advice-pill">
+          <span id="mask-advice-label" class="meta-text">Mask Advice:</span>
+          <strong id="mask-advice-val">--</strong>
+        </div>
+        <p id="delay-delta-text" class="meta-text"></p>
+      </div>
+    </section>
+
+    <!-- 5. Zero-Cost "Home Ventilation & Window" Advisor -->
+    <section class="card" id="home-section" aria-labelledby="home-title">
+      <div class="section-head">
+        <div>
+          <h2 id="home-title" class="card-title">Zero-Cost Home Ventilation &amp; Window Advisor</h2>
+          <p id="home-sub" class="card-sub"></p>
+        </div>
+      </div>
+
+      <div id="vent-status-card" class="vent-banner vent-close">
+        <div class="vent-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="vent-status-title" class="vent-title">--</h3>
+          <p id="vent-status-desc" class="vent-desc">--</p>
+        </div>
+      </div>
+
+      <h3 id="home-tips-heading" class="sub-heading">Zero-Cost Household Checklist</h3>
+      <ul id="home-tips-list" class="checklist"></ul>
+    </section>
+
+    <!-- 6. Neighborhood "Smoke, Garbage Burning & Dust" Crowdsourced Spotter -->
+    <section class="card" id="spotter-section" aria-labelledby="spotter-title">
+      <div class="section-head spotter-head">
+        <div>
+          <h2 id="spotter-title" class="card-title">Neighborhood Smoke, Burning &amp; Dust Spotter</h2>
+          <p id="spotter-sub" class="card-sub"></p>
+        </div>
+        <button id="open-report-modal-btn" type="button" class="btn-primary">+ Report Local Smoke / Dust</button>
+      </div>
+
+      <!-- Automatic 3+ Report Cluster Warning Banner -->
+      <div id="cluster-banner" class="cluster-alert hidden" role="alert">
+        <strong id="cluster-title"></strong>
+        <p id="cluster-body"></p>
+      </div>
+
+      <!-- Live Local Community Alert Feed -->
+      <div id="community-feed" class="community-feed"></div>
+    </section>
+
+    <!-- 7. "Why Is the Air Like This?" Plain-Language Explainer & 7-Day Trend Chart -->
+    <section class="card card-full" id="explainer-section" aria-labelledby="explainer-title">
+      <div class="section-head">
+        <div>
+          <h2 id="explainer-title" class="card-title">Why Is the Air Like This?</h2>
+          <p id="explainer-sub" class="card-sub"></p>
+        </div>
+      </div>
+
+      <div class="explainer-callout">
+        <span id="source-badge-lbl" class="source-pill">Primary Local Driver</span>
+        <strong id="source-driver-val" class="source-driver">--</strong>
+        <p id="explainer-headline" class="explainer-text">--</p>
+      </div>
+
+      <div class="chart-toolbar">
+        <div id="chart-range-tabs" class="pill-group" role="tablist">
+          <button type="button" class="pill-btn active" data-range="24h" id="tab-24h">Hourly Forecast (24h)</button>
+          <button type="button" class="pill-btn" data-range="7d" id="tab-7d">Weekly Trend (7d)</button>
+        </div>
+        <div id="chart-pollutant-tabs" class="pill-group" role="tablist">
+          <button type="button" class="pill-btn active" data-pol="pm25" id="pol-pm25">PM2.5</button>
+          <button type="button" class="pill-btn" data-pol="pm10" id="pol-pm10">PM10</button>
+          <button type="button" class="pill-btn" data-pol="no2" id="pol-no2">NO₂</button>
+        </div>
+      </div>
+
+      <div class="chart-canvas-wrap">
+        <canvas id="trend-chart" height="230" aria-label="Air quality trend chart"></canvas>
+      </div>
+    </section>
+
+    <!-- 8. Quick Emergency & Care Utility Banner -->
+    <section class="card card-full care-launch-card" id="care-section">
+      <div class="care-launch-inner">
+        <div>
+          <h2 id="care-banner-title" class="card-title">Emergency &amp; Nearby Care</h2>
+          <p id="care-banner-sub" class="card-sub"></p>
+        </div>
+        <button id="open-care-drawer-btn" type="button" class="btn-danger-outline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span id="open-care-btn-text">Care, Masks &amp; Helplines</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container app-footer">
+    <p id="footer-note"></p>
+  </footer>
+
+  <!-- Mobile Sticky Quick-Action Dock -->
+  <nav class="mobile-dock" aria-label="Quick civic actions">
+    <button type="button" class="dock-btn" id="dock-report-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span id="dock-report-lbl">Report</span>
+    </button>
+    <button type="button" class="dock-btn" id="dock-care-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+      <span id="dock-care-lbl">Care</span>
+    </button>
+    <a class="dock-btn dock-wa" id="dock-wa-btn" href="#" target="_blank" rel="noopener noreferrer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
+      <span id="dock-wa-lbl">WhatsApp</span>
+    </a>
+  </nav>
+
+  <!-- 10-Second Smoke / Dust Report Modal -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modal-title">Report Air Hazard (10 Seconds)</h3>
+        <button type="button" class="icon-close-btn" id="close-report-modal-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="report-form" class="modal-body">
+        <p id="modal-cat-lbl" class="field-lbl">1. What is happening?</p>
+        <div id="report-categories" class="cat-grid"></div>
+
+        <label class="field" style="margin-top: 14px;">
+          <span id="modal-landmark-lbl" class="field-lbl">2. Nearby landmark (optional)</span>
+          <input id="report-landmark-input" type="text" class="text-input" maxlength="90" placeholder="e.g., Near Varale Phata..." />
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-report-btn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="submit-report-btn" class="btn-primary">Post Community Alert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Emergency & Care Drawer -->
+  <div id="care-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-care-title">
+    <div class="drawer-panel">
+      <div class="modal-head">
+        <div>
+          <h3 id="drawer-care-title">Emergency &amp; Nearby Care</h3>
+          <p id="drawer-care-sub" class="card-sub"></p>
+        </div>
+        <button type="button" class="icon-close-btn" id="close-care-drawer-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="care-drawer-body" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN (gracefully degrades to built-in Canvas renderer if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

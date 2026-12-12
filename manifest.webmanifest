@@ -1,0 +1,18 @@
+{
+  "name": "AirAware — Local Air Quality & Action Guide",
+  "short_name": "AirAware",
+  "description": "Fast, offline-ready civic air quality monitor and daily action advisor for Varale, Talegaon Dabhade, Chakan, and Pune.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f9",
+  "theme_color": "#0f766e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
